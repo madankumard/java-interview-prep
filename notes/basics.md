@@ -770,3 +770,89 @@ public class SavingsAccount extends Account {
 - It cannot go with **`private`**, because a private method is not inherited, so no subclass could fill it in.
 
 - It cannot go with **`static`**, because a static method belongs to the class and is not overridden.
+
+## Basics 10 — `==` vs `equals()`
+
+**Answer:**
+- **`==`** compares **values** for primitives like `int`, but for objects it compares **references**, so it is `true` only when both variables point to the **same object**.
+
+- **`equals()`** compares **content**, but only if the class overrides it, because the default `Object.equals()` is exactly the same as `==`.
+
+- So use `==` for primitives (and enums), and `equals()` whenever you want to know if two objects mean the same thing, like two strings with the same text.
+
+**Key points:**
+- For primitives, `==` simply compares the numbers.
+```java
+int a = 1000;
+int b = 1000;
+a == b;  // true
+```
+
+- For strings, `new String(...)` always makes a **new object**, so `==` is `false` even though the text is the same.
+  - Two string **literals** with the same text are `==`, because Java keeps one shared copy of each literal in the **string pool**.
+```java
+String literal = "java";
+String created = new String("java");
+literal == "java";        // true: same pooled object
+created == literal;       // false: two different objects
+created.equals(literal);  // true: same characters
+```
+
+- A class that does **not** override `equals()` only matches the **same object**.
+```java
+class LibraryCard {
+    private final String number;
+    LibraryCard(String number) { this.number = number; }
+}
+
+new LibraryCard("C-42").equals(new LibraryCard("C-42"));  // false: Object.equals() is just ==
+```
+
+- To compare by content, override `equals()`, for example a `Book` is equal to another `Book` with the same ISBN.
+```java
+class Book {
+    private final String isbn;
+    Book(String isbn) { this.isbn = isbn; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Book other)) return false;
+        return isbn.equals(other.isbn);
+    }
+
+    @Override
+    public int hashCode() { return isbn.hashCode(); }
+}
+```
+
+- Calling `equals()` on a `null` variable throws a `NullPointerException`, so use **`Objects.equals(a, b)`**, which handles `null` safely.
+```java
+Book book = new Book("978-0134685991");
+Book missing = null;
+missing.equals(book);          // NullPointerException
+Objects.equals(missing, book); // false, no exception
+```
+
+**Follow-ups:**
+
+### Q: Why must you override `hashCode()` when you override `equals()`?
+- The rule is that **equal objects must have the same hash code**, because `HashMap` and `HashSet` use the hash code to decide which bucket to look in.
+
+- If `Book` overrides only `equals()`, two books with the same ISBN get different hash codes, so a `HashSet` holding one of them looks in the wrong bucket and `contains(theOther)` returns `false`.
+
+---
+
+### Q: Do you still need to write `equals()` by hand in modern Java?
+- For simple data classes, no, because a **record** (since Java 16) generates `equals()`, `hashCode()` and `toString()` from its fields.
+```java
+record Point(int x, int y) { }
+new Point(1, 2).equals(new Point(1, 2));  // true
+```
+
+---
+
+### Q: Is it safe to compare enums with `==`?
+- Yes, because each enum constant exists **only once**, so `==` and `equals()` give the same answer.
+
+- `==` is even preferred, because it never throws a `NullPointerException` and the compiler checks that both sides are the same enum type.
