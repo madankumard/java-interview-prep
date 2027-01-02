@@ -682,3 +682,91 @@ new PdfExporter().printFooter();  // "report footer"
 - No, a `final` method cannot be overridden, and trying it is a compile error.
 
 - You can still overload it, because an overload is a different method.
+
+## Basics 9 — Access modifiers and non-access modifiers
+
+**Answer:**
+- **Access modifiers** control **who can see** a class, field, method or constructor, and Java has four levels: `public`, `protected`, default (no keyword) and `private`.
+
+- The difference people ask about most is **`protected` vs default**: default is visible **only inside the same package**, while `protected` is also visible to **subclasses in other packages**.
+
+- **Non-access modifiers** change **how** something behaves instead of who sees it, for example `static`, `final`, `abstract`, `synchronized`, `transient` and `volatile`.
+
+**Key points:**
+- The four levels go from widest to narrowest:
+
+| Modifier | Same class | Same package | Subclass in another package | Anywhere else |
+|---|---|---|---|---|
+| `public` | yes | yes | yes | yes |
+| `protected` | yes | yes | yes | no |
+| default (none) | yes | yes | no | no |
+| `private` | yes | no | no | no |
+
+- The examples use an `Account` class in package `bank`, with one field at each level.
+```java
+package bank;
+public class Account {
+    public String bankName = "JavaBank";  // everyone
+    protected double balance = 100;       // same package + subclasses
+    String branchCode = "BLR-01";         // same package only
+    private String pin = "1234";          // Account only
+}
+```
+
+- A subclass in **another package** can use the `protected` field, but not the default one.
+```java
+package branch;
+public class SavingsAccount extends Account {
+    String describe() {
+        return bankName + " " + balance;  // fine: public and protected
+        // return branchCode;             // error: branchCode is not public in Account; cannot be accessed from outside package
+    }
+}
+```
+
+- A common trap is that the subclass can use `protected` members **only through itself**, not through some other `Account` object.
+```java
+package branch;
+public class SavingsAccount extends Account {
+    double peek(Account other) {
+        return other.balance;  // error: balance has protected access in Account
+    }
+}
+```
+
+- A **top-level class** can only be `public` or default, because `private` or `protected` would make it unusable from anywhere.
+
+- **Non-access modifiers**, each in one line:
+  - **`static`** makes a member belong to the class instead of to each object.
+  - **`final`** means a variable cannot be reassigned, a method cannot be overridden, and a class cannot be extended.
+  - **`abstract`** means a method has no body and a class cannot be created with `new`, so a subclass must fill in the missing parts.
+  - **`synchronized`** lets only **one thread at a time** run a method or block for the same lock, which prevents two threads from changing the same data at once.
+  - **`transient`** marks a field to be **skipped** when the object is turned into bytes with Java serialization, for example a password or a cache.
+  - **`volatile`** makes every thread **see the latest value** of a field right away, but it does not make `count++` safe, because that is still a read followed by a write.
+
+**Follow-ups:**
+
+### Q: What is the difference between `final`, `finally` and `finalize()`?
+- **`final`** is a modifier that stops reassigning, overriding or extending.
+
+- **`finally`** is the block after `try` that **always runs**, whether or not an exception was thrown, and it is used for cleanup.
+
+- **`finalize()`** was a method the garbage collector could call before freeing an object, but it is **deprecated for removal since Java 18** (JEP 421), and you should use try-with-resources or `Cleaner` instead.
+
+---
+
+### Q: What is the difference between `volatile` and `synchronized`?
+- **`volatile`** only guarantees **visibility**, which means a change made by one thread is seen by other threads right away.
+
+- **`synchronized`** guarantees visibility and also **atomicity**, which means a block of steps runs as one unit that no other thread can interrupt with the same lock.
+
+- So `volatile` is enough for a simple `running = false` flag, but a counter that does `count++` needs `synchronized` or an `AtomicInteger`.
+
+---
+
+### Q: Which modifiers cannot be combined with `abstract`?
+- `abstract` cannot go with **`final`**, because an abstract method must be overridden and a final one never can be.
+
+- It cannot go with **`private`**, because a private method is not inherited, so no subclass could fill it in.
+
+- It cannot go with **`static`**, because a static method belongs to the class and is not overridden.

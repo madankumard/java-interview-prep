@@ -27,7 +27,7 @@
 - [x] ⭐ **6.** Constructors: default constructor, overloading, `this()` and `super()` chaining
 - [x] ⭐ **7.** The four OOP pillars: abstraction, encapsulation, inheritance, polymorphism
 - [x] ⭐ **8.** Method overloading vs overriding (rules for return types, exceptions, access; follow-ups: static methods and method hiding, private methods)
-- [ ] ⭐ **9.** Access modifiers (incl. protected vs default) and non-access modifiers (static, final, abstract, synchronized, transient, volatile)
+- [x] ⭐ **9.** Access modifiers (incl. protected vs default) and non-access modifiers (static, final, abstract, synchronized, transient, volatile)
 - [ ] ⭐ **10.** `==` vs `equals()`
 - [ ] ⭐ **11.** Is Java pass-by-value or pass-by-reference?
 - [ ] **12.** Wrapper classes, autoboxing, and the Integer cache (why `==` fails above 127)
