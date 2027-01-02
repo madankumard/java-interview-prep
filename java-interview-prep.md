@@ -24,7 +24,7 @@
 - [x] ⭐ **3.** What exactly happens when you create an object (class loading, memory, default values, initializer blocks, constructor chain)?
 - [x] ⭐ **4.** Instance variables vs static variables (and static blocks)
 - [x] **5.** Why can't static methods access non-static members directly?
-- [ ] ⭐ **6.** Constructors: default constructor, overloading, `this()` and `super()` chaining
+- [x] ⭐ **6.** Constructors: default constructor, overloading, `this()` and `super()` chaining
 - [ ] ⭐ **7.** The four OOP pillars: abstraction, encapsulation, inheritance, polymorphism
 - [ ] ⭐ **8.** Method overloading vs overriding (rules for return types, exceptions, access)
 - [ ] **9.** Can you overload or override a static method? (method hiding)

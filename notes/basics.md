@@ -383,3 +383,84 @@ public static void main(String[] args) {
 
 ### Q: Can a static method use `this` or `super`?
 - No, because both refer to the current object, and a static method has no current object.
+
+## Basics 6 — Constructors: default constructor, overloading, `this()` and `super()` chaining
+
+**Answer:**
+- A **constructor** is the special block that sets up a new object: it has the same name as the class, has no return type, and runs once for each `new`.
+
+- If you write **no constructor at all**, the compiler adds a **default constructor**, which takes no arguments and only calls `super()`.
+
+- A class can have several constructors with different parameter lists, which is **constructor overloading**.
+  - One constructor can call another in the **same class** with **`this(...)`**, so the setup code is written only once.
+  - A constructor calls a **parent class** constructor with **`super(...)`**, and if you don't write one, the compiler inserts `super()` for you.
+
+**Key points:**
+- The default constructor only exists while you write **no** constructor, so adding any constructor with parameters removes it.
+```java
+class VisitorBadge { }        // compiler adds: VisitorBadge() { super(); }
+new VisitorBadge();           // works
+
+class Employee {
+    Employee(String name) { }  // any constructor with parameters
+}
+new Employee();               // error: no suitable constructor found for Employee(no arguments)
+```
+
+- With `this(...)`, the shorter constructors fill in default values and hand over to the one constructor that really sets the fields.
+```java
+class Employee {
+    private final String name;
+    private final String department;
+    private final long salary;
+
+    Employee(String name)                    { this(name, "General"); }
+    Employee(String name, String department) { this(name, department, 50_000); }
+    Employee(String name, String department, long salary) {
+        this.name = name; this.department = department; this.salary = salary;
+    }
+}
+```
+
+- The chain runs **innermost first**: for `new Employee("Asha")`, the three-argument constructor finishes first, then the two-argument one, then the one-argument one.
+
+- If the parent class has **no no-arg constructor**, the child must call `super(...)` with arguments, or it does not compile.
+```java
+class Manager extends Employee {
+    private final int teamSize;
+
+    Manager(String name, int teamSize) {
+        super(name, "Management", 90_000); // without this line: no suitable constructor found for Employee(no arguments)
+        this.teamSize = teamSize;
+    }
+}
+```
+
+- A constructor can call **either `this(...)` or `super(...)`, not both**, because a `this(...)` chain always ends in a constructor that calls `super(...)`.
+  - **What changed in Java 25:** before Java 25, that call had to be the first statement, but now **flexible constructor bodies** (JEP 513) allow statements before it, for example to check the arguments.
+```java
+Manager(String name, int teamSize) {
+    if (teamSize < 1) throw new IllegalArgumentException("team too small"); // allowed before super() since Java 25
+    super(name, "Management", 90_000);
+    this.teamSize = teamSize;
+}
+```
+
+**Follow-ups:**
+
+### Q: Can a constructor be private?
+- Yes, and a private constructor means only code inside the class can create objects.
+
+- It is used for **singletons** (exactly one object), for **static factory methods** like `Employee.of(...)`, and for utility classes that should never be created, like `Math`.
+
+---
+
+### Q: Is a constructor inherited, and can it be overridden?
+- No, constructors are not inherited, so `Manager` does not get `Employee`'s constructors and must declare its own.
+
+- Because they are not inherited, they also cannot be overridden, although they can be overloaded.
+
+---
+
+### Q: Can a constructor be `final`, `static` or `abstract`?
+- No, because all three only make sense for inherited or class-level methods, and a constructor is neither.
