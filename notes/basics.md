@@ -585,3 +585,100 @@ class Wallet extends PaymentMethod {
 - The field still **exists inside every child object**, because the parent's constructor sets it when the child calls `super(owner)`.
 
 - The child can reach it only through the parent's non-private methods, like `label()`, or you can make it `protected` or add a `protected` getter if the child needs it directly.
+
+## Basics 8 — Method overloading vs overriding
+
+**Answer:**
+- **Overloading** means several methods in the same class with the **same name but different parameter lists**, and the **compiler** picks one from the argument types.
+
+- **Overriding** means a subclass writes its own version of a parent method with the **same name and the same parameters**, and the **JVM** picks the version from the **actual object** while the program runs.
+
+- So overloading is **compile-time** polymorphism and overriding is **runtime** polymorphism.
+
+**Key points:**
+- The examples use a `ReportExporter` class with a subclass `PdfExporter extends ReportExporter`.
+
+- **Overloading** needs a different number, type or order of parameters, and a different return type alone is not enough.
+```java
+class ReportExporter {
+    String export(String title)             { ... }
+    String export(String title, int copies) { ... }
+    String export(Object content)           { ... }
+    // int export(String title)             // error: method export(String) is already defined
+}
+```
+
+- The overload is chosen from the **declared type** of the argument, not from the object it holds.
+```java
+ReportExporter exporter = new ReportExporter();
+Object title = "Sales";
+exporter.export(title);  // calls export(Object), because title is declared as Object
+```
+
+- **Overriding** has three rules for the subclass method, and `@Override` makes the compiler check them:
+  - The **return type** must be the same or a **subtype**, which is called a **covariant return type**.
+  - The **access** must be the same or **wider**, so a `protected` method can become `public` but never `private`.
+  - It may throw the **same, fewer or narrower checked exceptions**, or none, but never new or broader ones.
+```java
+class ReportExporter {
+    protected Object format() throws IOException { ... }
+}
+
+class PdfExporter extends ReportExporter {
+    @Override
+    public String format() { ... }  // wider access, String is a subtype of Object, no exception: all allowed
+    // String format() { ... }                   // error: attempting to assign weaker access privileges; was protected
+    // public String format() throws Exception   // error: overridden method does not throw Exception
+}
+```
+
+- The overriding version is chosen from the **actual object**, even when the variable's type is the parent.
+```java
+ReportExporter exporter = new PdfExporter();
+exporter.format();  // runs PdfExporter.format()
+```
+
+**Follow-ups:**
+
+### Q: Can you override a static method?
+- No, a subclass can only **hide** it by declaring a static method with the same signature, which is called **method hiding**.
+
+- With hiding, the version is chosen from the **declared type** at compile time, not from the actual object.
+```java
+class ReportExporter { static String kind() { return "report"; } }
+class PdfExporter extends ReportExporter { static String kind() { return "pdf"; } }
+
+ReportExporter exporter = new PdfExporter();
+exporter.kind();  // "report": the declared type wins, because static methods do not use the object
+```
+
+- Putting `@Override` on the static method does not compile, with the error "static method kind() cannot be annotated with @Override".
+
+- You **can overload** a static method, because overloading only needs different parameters.
+
+---
+
+### Q: Can you override a private method?
+- No, because a private method is **not inherited**, so the subclass cannot even see it.
+
+- A method with the same name in the subclass is a **new, unrelated method**, and the parent's own code keeps calling its own private version.
+```java
+class ReportExporter {
+    private String footer() { return "report footer"; }
+    String printFooter()    { return footer(); }
+}
+class PdfExporter extends ReportExporter {
+    private String footer() { return "pdf footer"; }  // does not override
+}
+
+new PdfExporter().printFooter();  // "report footer"
+```
+
+- You **can overload** a private method inside the same class.
+
+---
+
+### Q: Can you override a `final` method?
+- No, a `final` method cannot be overridden, and trying it is a compile error.
+
+- You can still overload it, because an overload is a different method.
