@@ -856,3 +856,80 @@ new Point(1, 2).equals(new Point(1, 2));  // true
 - Yes, because each enum constant exists **only once**, so `==` and `equals()` give the same answer.
 
 - `==` is even preferred, because it never throws a `NullPointerException` and the compiler checks that both sides are the same enum type.
+
+## Basics 11 — Is Java pass-by-value or pass-by-reference?
+
+**Answer:**
+- Java is **always pass-by-value**, which means a method always gets a **copy** of what the caller passed.
+
+- For a primitive like `int`, the copy is the **number itself**, so changing it inside the method never changes the caller's variable.
+
+- For an object, the copy is the **reference** (the address of the object), so the method can change the **object's fields**, but it cannot make the caller's variable point to a different object.
+
+**Key points:**
+- The examples use a `Player` class with a `name` and a `score`, and an `addPoints(int)` method that adds to the score.
+
+- A primitive is copied, so the caller's number stays the same.
+```java
+static void addBonusToNumber(int score) { score += 50; }  // changes only the copy
+
+int score = 100;
+addBonusToNumber(score);
+score;  // still 100
+```
+
+- An object's reference is copied, but both copies point to the **same object**, so a change through the parameter is visible to the caller.
+```java
+static void addBonusToPlayer(Player player) { player.addPoints(50); }
+
+var asha = new Player("Asha", 100);
+addBonusToPlayer(asha);
+asha;  // Asha 150: the same object was changed
+```
+
+- Reassigning the parameter only changes the method's copy of the reference, so the caller still points to the old object.
+```java
+static void replacePlayer(Player player) {
+    player = new Player("Ghost", 999);  // the copy now points to a new object
+}
+
+replacePlayer(asha);
+asha;  // still Asha 150
+```
+
+- This is why a `swap` method cannot work in Java: it only swaps the two copies.
+```java
+static void swap(Player first, Player second) {
+    Player temp = first;
+    first = second;
+    second = temp;  // only the local copies are swapped
+}
+```
+
+**Follow-ups:**
+
+### Q: If Java is pass-by-value, why can a method change my object?
+- Because the value being copied is the **reference**, and both the caller's reference and the copy point to the same object on the heap.
+
+- The method can use its copy to change that object, but it can never change which object the caller's variable points to.
+
+---
+
+### Q: Why does a method that changes a `String` parameter not affect the caller?
+- A `String` is **immutable**, which means it can never be changed after it is created, so methods like `toUpperCase()` return a **new** `String`.
+
+- Assigning that new string to the parameter only changes the method's copy of the reference.
+```java
+static void shout(String text) { text = text.toUpperCase(); }
+
+String greeting = "hello";
+shout(greeting);
+greeting;  // still "hello"
+```
+
+- To get the new value out, the method should **return** it, and the caller assigns the result.
+```java
+static String shout(String text) { return text.toUpperCase(); }
+
+greeting = shout(greeting);  // now "HELLO"
+```
