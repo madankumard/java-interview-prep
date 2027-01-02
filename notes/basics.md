@@ -92,12 +92,14 @@ BankAccount alice = new BankAccount("Alice", 100); // alice holds a reference, n
 
 - Two objects of the same class have **separate state**, so changing one does not change the other.
 ```java
+BankAccount alice = new BankAccount("Alice", 100);
+BankAccount bob   = new BankAccount("Bob", 50);
 alice.deposit(50);  // alice: 150, bob: still 50
 ```
 
 - Assigning one variable to another **copies the reference, not the object**, so both variables now point to the same account.
 ```java
-BankAccount alias = alice;
+BankAccount alias = alice;  // alice is the account from above, now at 150
 alias.deposit(25);  // alice is now 175 too
 alias == alice;     // true: same object
 ```
@@ -149,6 +151,8 @@ alice.getClass() == bob.getClass(); // true
   - When the chain finishes, `new` returns the reference to the ready object.
 
 **Key points:**
+- The examples below use a parent class `Vehicle` and a child class `ElectricCar extends Vehicle`, where each electric car has a `model` name and a `batteryKwh` size.
+
 - **Class loading** has three steps: **loading** reads the `.class` file, **linking** checks the bytecode and gives static fields their default values, and **initialization** runs the static initializers.
   - Initialization happens only **once per class**, so creating a second object skips this whole part.
 ```java
@@ -162,25 +166,45 @@ class Vehicle {
 
 - Every constructor starts with either `this(...)` or `super(...)`, and if you write neither, the compiler inserts **`super()`** for you.
 ```java
-public ElectricCar(String model) {
-    super();             // added by the compiler if you leave it out
-    this.model = model;
+class ElectricCar extends Vehicle {
+    private String model;
+
+    public ElectricCar(String model) {
+        super();             // added by the compiler if you leave it out
+        this.model = model;
+    }
 }
 ```
 
 - Inside one class, **instance field initializers and instance blocks run in the order they are written**, right after `super()` returns and before the rest of the constructor body.
   - The compiler actually copies them into every constructor, just after the `super()` call.
 ```java
-private int batteryKwh = 75;                          // 1st
-{ System.out.println("ElectricCar instance block"); }  // 2nd
-public ElectricCar(String model) { super(); /* 3rd: the body */ }
+class ElectricCar extends Vehicle {
+    private int batteryKwh = 75;                          // 1st, after super() returns
+    { System.out.println("ElectricCar instance block"); }  // 2nd
+    public ElectricCar(String model) {
+        super();
+        this.model = model;                               // 3rd: the rest of the body
+    }
+}
 ```
 
 - A classic trap is a parent constructor calling an **overridable method**: the child's version runs before the child's fields are set, so it sees default values.
 ```java
-// Vehicle() calls describe(), and ElectricCar overrides it:
-protected void describe() {
-    System.out.println(batteryKwh + " " + model);  // prints "0 null"
+class Vehicle {
+    Vehicle() { describe(); }                 // calls the child's version
+    protected void describe() { }
+}
+
+class ElectricCar extends Vehicle {
+    private int batteryKwh = 75;
+    private String model;
+    ElectricCar(String model) { super(); this.model = model; }
+
+    @Override
+    protected void describe() {
+        System.out.println(batteryKwh + " " + model);  // prints "0 null"
+    }
 }
 ```
 
@@ -217,3 +241,145 @@ public ElectricCar(String model) {
 - An **instance block** runs **every time** an object is created, before the constructor body, and is used for setup that all constructors share.
 
 - Instance blocks are rare in real code, because the same setup is usually clearer in a constructor or a field initializer.
+
+## Basics 4 — Instance variables vs static variables (and static blocks)
+
+**Answer:**
+- An **instance variable** is a field declared without `static`, and **every object gets its own copy** of it.
+  - For example, in a `TemperatureSensor` class with a `room` field, a kitchen sensor object stores `"KITCHEN"` and a garage sensor object stores `"GARAGE"`, and neither one overwrites the other.
+
+- A **static variable** is a field declared with `static`, and it belongs to the **class itself**, so there is **only one copy shared** by all objects.
+  - For example, a static `sensorsCreated` counter in `TemperatureSensor` is a single number, so creating the kitchen sensor makes it 1 and creating the garage sensor makes it 2.
+
+- A **static block** is a block of code marked `static { ... }` that runs **once**, when the class is first initialized, and is used to set up static fields that need more than one line of code.
+
+**Key points:**
+- Each object keeps its own instance fields, but all objects see the same static field.
+```java
+class TemperatureSensor {
+    private static int sensorsCreated = 0; // one copy for the class
+    private final int id;                  // one copy per object
+    private final String room;             // one copy per object
+
+    TemperatureSensor(String room) {
+        this.room = room;
+        this.id = ++sensorsCreated;        // each new sensor gets the next number
+    }
+}
+
+var kitchen = new TemperatureSensor("KITCHEN"); // id 1, counter is now 1
+var garage  = new TemperatureSensor("GARAGE");  // id 2, counter is now 2
+```
+
+- A static variable exists **even when no object exists**, and you read it through the **class name**.
+  - Reading it through an object, like `kitchen.sensorsCreated()`, compiles but is misleading, because it looks like per-object data.
+```java
+public static int sensorsCreated() { return sensorsCreated; } // static getter in TemperatureSensor
+
+TemperatureSensor.sensorsCreated(); // 0, before any sensor is created
+```
+
+- A static block is useful when a `static final` field needs several steps to build, such as parsing data or handling an exception.
+  - It runs only once, together with the static field initializers, in the order they are written in the class.
+  - In this example, the static block builds one shared table of correction values per room, which every sensor uses to adjust its raw reading.
+```java
+private static final Map<String, Double> CALIBRATION_OFFSETS;
+static {
+    var offsets = new HashMap<String, Double>();
+    offsets.put("KITCHEN", -0.5);
+    offsets.put("GARAGE", 1.2);
+    CALIBRATION_OFFSETS = Map.copyOf(offsets);
+}
+```
+
+- They **live for different lengths of time**: an instance field lives as long as its object is reachable, but a static field lives as long as its class is loaded, which is usually the whole run of the program.
+
+- Both kinds of field get **default values** (`0`, `false`, `null`) if you don't set them, unlike local variables, which must be set before use.
+
+- A static variable is **shared by all threads** too, so code like `++sensorsCreated` can lose updates when two threads create sensors at the same time.
+  - The fix is an `AtomicInteger` or a `synchronized` method.
+
+**Follow-ups:**
+
+### Q: Where are static variables stored in memory?
+- In HotSpot (the standard JVM), the values of static fields are stored with the class's `Class` object on the **heap**.
+
+- The class's metadata, such as method code and field layout, lives in **Metaspace**, a native memory area outside the heap that replaced PermGen in **Java 8**.
+
+---
+
+### Q: Can a static variable cause a memory leak?
+- Yes, because a static field keeps its value alive for as long as the class is loaded, which is usually the whole program.
+
+- A common example is a `static Map` used as a cache that only ever gets new entries, so the objects in it can never be garbage collected.
+
+- The fix is to limit the cache size, remove old entries, or not make the cache static.
+
+---
+
+### Q: What happens if a static block throws an exception?
+- The first use of the class fails with an **`ExceptionInInitializerError`**, which wraps the original exception.
+
+- The class is then marked as failed, so every later use of it throws **`NoClassDefFoundError`**, even though the class file exists.
+
+---
+
+### Q: When should a field be static and when should it be an instance field?
+- Make a field an **instance field** when the value can be different for each object, like a sensor's room or reading.
+
+- Make a field **static** when the value is the same for the whole class, like a constant, a shared counter or a lookup table.
+
+- Prefer `static final` for shared data, because a static field that can change is shared global state, which is harder to test and not thread-safe.
+
+## Basics 5 — Why can't static methods access non-static members directly?
+
+**Answer:**
+- A **non-static (instance) member** belongs to one particular object, but a **static method** belongs to the class and can run **without any object**.
+
+- Inside a static method there is **no `this`** (the hidden reference to "the current object"), so the compiler cannot know *which* object's field you mean.
+  - For example, if a `ShoppingCart` class has a `customer` field and you create carts for Anna and Ben, a static method that reads `customer` cannot say whether it means Anna or Ben.
+
+- A static method can still use instance members **through an object reference**, such as an object passed in as a parameter.
+
+**Key points:**
+- Reading an instance field directly inside a static method is a **compile error**.
+```java
+class ShoppingCart {
+    private String customer;          // instance: one per cart
+    private static int cartsCreated;  // static: one for the class
+
+    static String info() {
+        return "carts: " + cartsCreated; // fine: static field
+        // return customer;              // error: non-static variable customer cannot be referenced from a static context
+    }
+}
+```
+
+- The fix is to give the static method an object to work on.
+```java
+static String describe(ShoppingCart cart) {
+    return cart.customer; // fine: we said which cart
+}
+```
+
+- `main` is static too, so calling an instance method of the same class from `main` needs an object first.
+```java
+public static void main(String[] args) {
+    // printFooter();                          // error: no object to run it on
+    new StaticAccessRunner().printFooter();    // works
+}
+```
+
+- The rule only goes one way: an instance method can freely use static members, because they always exist.
+
+**Follow-ups:**
+
+### Q: Why is `main` static?
+- The JVM has to start the program **before any object exists**, so `main` must be callable on the class alone.
+
+- **What changed in Java 25:** **instance main methods** (JEP 512) let you write `void main()` without `static`, and the JVM creates an object of the class first and then calls `main` on it.
+
+---
+
+### Q: Can a static method use `this` or `super`?
+- No, because both refer to the current object, and a static method has no current object.

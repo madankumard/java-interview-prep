@@ -116,6 +116,13 @@ and after it). Put NO `---` between main questions: the `## <ID>` heading is the
 (my IDE preview draws a thick full-width line above every `##` heading via custom CSS).
 Never stack two `---` lines.
 
+**Notes must stand alone:** I revise from the PDFs, where the chat code isn't visible.
+- Introduce an example class in plain words the first time the notes use it (e.g. "In a
+  `TemperatureSensor` class with a `room` field, …"); never refer to it as if I already know it.
+- Every variable, field or method a snippet or sentence uses must be declared in that snippet
+  or described in the text (e.g. show `var kitchen = new TemperatureSensor("KITCHEN");`
+  before `kitchen.record(...)`).
+
 Notes are for later revision: only real content. Full code, file paths, steps and
 Verify go in the chat, not in the notes file. The Answer / Key points / Follow-ups
 text goes in the notes file, not in the chat.

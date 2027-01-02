@@ -22,8 +22,8 @@
 - [x] ⭐ **1.** JVM vs JRE vs JDK
 - [x] ⭐ **2.** What is a class and what is an object?
 - [x] ⭐ **3.** What exactly happens when you create an object (class loading, memory, default values, initializer blocks, constructor chain)?
-- [ ] ⭐ **4.** Instance variables vs static variables (and static blocks)
-- [ ] **5.** Why can't static methods access non-static members directly?
+- [x] ⭐ **4.** Instance variables vs static variables (and static blocks)
+- [x] **5.** Why can't static methods access non-static members directly?
 - [ ] ⭐ **6.** Constructors: default constructor, overloading, `this()` and `super()` chaining
 - [ ] ⭐ **7.** The four OOP pillars: abstraction, encapsulation, inheritance, polymorphism
 - [ ] ⭐ **8.** Method overloading vs overriding (rules for return types, exceptions, access)
