@@ -25,14 +25,12 @@
 - [x] ⭐ **4.** Instance variables vs static variables (and static blocks)
 - [x] **5.** Why can't static methods access non-static members directly?
 - [x] ⭐ **6.** Constructors: default constructor, overloading, `this()` and `super()` chaining
-- [ ] ⭐ **7.** The four OOP pillars: abstraction, encapsulation, inheritance, polymorphism
-- [ ] ⭐ **8.** Method overloading vs overriding (rules for return types, exceptions, access)
-- [ ] **9.** Can you overload or override a static method? (method hiding)
-- [ ] **10.** Can you overload or override a private method?
-- [ ] ⭐ **11.** Access modifiers (incl. protected vs default) and non-access modifiers (static, final, abstract, synchronized, transient, volatile)
-- [ ] ⭐ **12.** `==` vs `equals()`
-- [ ] ⭐ **13.** Is Java pass-by-value or pass-by-reference?
-- [ ] **14.** Wrapper classes, autoboxing, and the Integer cache (why `==` fails above 127)
+- [x] ⭐ **7.** The four OOP pillars: abstraction, encapsulation, inheritance, polymorphism
+- [ ] ⭐ **8.** Method overloading vs overriding (rules for return types, exceptions, access; follow-ups: static methods and method hiding, private methods)
+- [ ] ⭐ **9.** Access modifiers (incl. protected vs default) and non-access modifiers (static, final, abstract, synchronized, transient, volatile)
+- [ ] ⭐ **10.** `==` vs `equals()`
+- [ ] ⭐ **11.** Is Java pass-by-value or pass-by-reference?
+- [ ] **12.** Wrapper classes, autoboxing, and the Integer cache (why `==` fails above 127)
 
 ### 2. Core Language (ID: Core)
 - [ ] ⭐ **1.** Why is String immutable? How does the string pool work? String vs StringBuilder vs StringBuffer

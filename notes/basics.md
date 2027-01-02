@@ -464,3 +464,124 @@ Manager(String name, int teamSize) {
 
 ### Q: Can a constructor be `final`, `static` or `abstract`?
 - No, because all three only make sense for inherited or class-level methods, and a constructor is neither.
+
+## Basics 7 — The four OOP pillars: abstraction, encapsulation, inheritance, polymorphism
+
+**Answer:**
+- **Abstraction** means showing *what* an object can do and hiding *how* it does it, usually with an abstract class or an interface.
+
+- **Encapsulation** means keeping an object's data `private` and letting other code change it only through methods that check the rules.
+
+- **Inheritance** means a class can **extend** another class to reuse its fields and methods and add or change behaviour.
+
+- **Polymorphism** means one call, like `method.pay(40)`, runs a different version depending on the **actual object** at runtime.
+
+**Key points:**
+- The examples use a payment system: an abstract `PaymentMethod` class with two subclasses, `CreditCard` (has a credit limit) and `Wallet` (has a balance you top up).
+
+- **Abstraction:** `PaymentMethod` says every payment method can `pay(...)`, but leaves *how* to each subclass, and you cannot create a plain `PaymentMethod` object.
+```java
+abstract class PaymentMethod {
+    abstract boolean pay(double amount);
+}
+
+new PaymentMethod();  // error: PaymentMethod is abstract; cannot be instantiated
+```
+
+- **Encapsulation:** `Wallet` keeps `balance` private, so the only way to change it is through `topUp(...)` and `pay(...)`, which both check the amount first.
+```java
+class Wallet extends PaymentMethod {
+    private double balance;
+
+    void topUp(double amount) {
+        if (amount <= 0) throw new IllegalArgumentException("top-up must be positive");
+        balance += amount;
+    }
+
+    boolean pay(double amount) {
+        if (amount > balance) return false;  // never lets the balance go below zero
+        balance -= amount;
+        return true;
+    }
+}
+
+var wallet = new Wallet("Ravi");
+wallet.balance = 1_000_000;  // error: balance has private access in Wallet
+```
+
+- **Inheritance:** `CreditCard` and `Wallet` both `extends PaymentMethod`, so they inherit its `label()` method and can call it without writing it again.
+  - The `owner` field stays `private` in `PaymentMethod`, so the subclasses only pass it up with `super(owner)` and never touch it directly.
+```java
+abstract class PaymentMethod {
+    private final String owner;
+    String label() { return getClass().getSimpleName() + " (" + owner + ")"; }
+}
+
+class Wallet extends PaymentMethod { ... }  // gets label() for free
+```
+
+- **Polymorphism:** a list of `PaymentMethod` can hold both kinds, and the same `pay(40)` call runs each object's own version.
+```java
+var card = new CreditCard("Asha", 50);  // credit limit 50
+var wallet = new Wallet("Ravi");
+wallet.topUp(30);                       // balance 30
+
+for (PaymentMethod method : List.of(card, wallet)) {
+    method.pay(40);  // card: OK (under its limit), wallet: declined (not enough balance)
+}
+```
+
+**Follow-ups:**
+
+### Q: What is the difference between abstraction and encapsulation?
+- **Abstraction** is about the design: deciding what a caller needs to see, like "a payment method can pay".
+
+- **Encapsulation** is about protecting data: hiding fields and guarding every change, like "nobody can set the wallet's balance directly".
+
+- They work together, because a clean method like `pay(...)` is also the only safe door into the hidden data.
+
+---
+
+### Q: What are the two kinds of polymorphism?
+- **Compile-time polymorphism** is **method overloading**: several methods with the same name but different parameters, and the compiler picks one from the argument types.
+
+- **Runtime polymorphism** is **method overriding**: a subclass replaces a parent method, and the JVM picks the version from the actual object while the program runs.
+
+---
+
+### Q: Why does Java not allow a class to extend more than one class?
+- If two parent classes had the same method with different code, the child would not know which one to inherit, which is called the **diamond problem**.
+
+- Java avoids it by allowing only one parent class, but a class can implement **many interfaces**.
+
+- If two interfaces give the same `default` method, the class must override it and choose, so the conflict is always resolved in code.
+
+---
+
+### Q: What does "prefer composition over inheritance" mean?
+- **Composition** means a class holds another object as a field and uses it, instead of extending it.
+
+- It is often better, because inheritance ties the child tightly to the parent's inner workings, while a field can be swapped or changed more easily.
+
+- Use inheritance only for a true "**is-a**" relation, like "a `Wallet` is a `PaymentMethod`", and composition for a "**has-a**" relation, like "an `Order` has a `PaymentMethod`".
+
+---
+
+### Q: Are private members inherited?
+- No, by the Java rules a `private` field or method is **not inherited**, so the subclass cannot use it by name.
+```java
+abstract class PaymentMethod {
+    private final String owner;
+    protected PaymentMethod(String owner) { this.owner = owner; }
+    String label() { return "owner " + owner; }
+}
+
+class Wallet extends PaymentMethod {
+    Wallet(String owner) { super(owner); }                // the parent sets owner
+    String who() { return owner; }  // error: owner has private access in PaymentMethod
+}
+```
+
+- The field still **exists inside every child object**, because the parent's constructor sets it when the child calls `super(owner)`.
+
+- The child can reach it only through the parent's non-private methods, like `label()`, or you can make it `protected` or add a `protected` getter if the child needs it directly.
