@@ -933,3 +933,74 @@ static String shout(String text) { return text.toUpperCase(); }
 
 greeting = shout(greeting);  // now "HELLO"
 ```
+
+## Basics 12 — Wrapper classes, autoboxing, and the Integer cache
+
+**Answer:**
+- A **wrapper class** is an object version of a primitive, for example `Integer` for `int`, `Long` for `long`, `Double` for `double` and `Boolean` for `boolean`.
+  - We need them because collections and generics only hold **objects**, so a `List<int>` is not allowed but a `List<Integer>` is.
+
+- **Autoboxing** is the compiler turning a primitive into its wrapper automatically, and **unboxing** is the reverse.
+
+- `Integer.valueOf(...)`, which autoboxing uses, **reuses cached objects for -128 to 127**, so `==` happens to work for small numbers but fails for bigger ones like 128.
+
+**Key points:**
+- Autoboxing and unboxing are just method calls that the compiler writes for you.
+```java
+Integer boxed = 42;   // compiler writes: Integer.valueOf(42)
+int unboxed = boxed;  // compiler writes: boxed.intValue()
+
+List<Integer> scores = new ArrayList<>();
+scores.add(7);        // 7 is boxed to an Integer
+```
+
+- Because of the cache, `==` on two `Integer` values is `true` for 127 but `false` for 128, since 128 creates two different objects.
+```java
+Integer small1 = 127, small2 = 127;
+small1 == small2;     // true: the same cached object
+
+Integer big1 = 128, big2 = 128;
+big1 == big2;         // false: two different objects
+big1.equals(big2);    // true: same value
+```
+
+- So **always compare wrappers with `equals()`**, or unbox them to primitives first.
+
+- **Unboxing `null` throws a `NullPointerException`**, which often happens with `Map.get(...)` when the key is missing.
+```java
+Map<String, Integer> stock = new HashMap<>();
+stock.put("apples", 10);
+
+int pears = stock.get("pears");                 // NullPointerException: get() returned null
+int safe  = stock.getOrDefault("pears", 0);     // 0, no exception
+```
+
+- The JVM option **`-XX:AutoBoxCacheMax=1000`** raises the upper end of the `Integer` cache, so `128 == 128` becomes `true`, which shows that the result depends on a setting and must never be relied on.
+
+**Follow-ups:**
+
+### Q: Which wrapper classes have a cache?
+- `Integer`, `Short`, `Long` and `Byte` cache **-128 to 127**, `Character` caches **0 to 127**, and `Boolean` has just the two objects `TRUE` and `FALSE`.
+
+- `Float` and `Double` have **no cache**, because there are too many possible values.
+
+---
+
+### Q: Why is `new Integer(5)` not used any more?
+- `new Integer(...)` always creates a new object and skips the cache, so it wastes memory.
+
+- It has been **deprecated since Java 9** and **marked for removal since Java 16**, and you should use `Integer.valueOf(5)` or plain autoboxing instead.
+
+---
+
+### Q: Why is `Long.valueOf(10).equals(10)` false?
+- The `10` on the right is autoboxed to an **`Integer`**, not a `Long`.
+
+- A wrapper's `equals()` returns `true` only for the **same wrapper type** with the same value, so a `Long` never equals an `Integer`.
+
+---
+
+### Q: When should you use `int` instead of `Integer`?
+- Use **`int`** by default, because it is faster, uses less memory and can never be `null`.
+
+- Use **`Integer`** only when you need an object, for example in a collection, in a generic type, or when `null` must mean "no value".

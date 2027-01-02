@@ -30,7 +30,7 @@
 - [x] ⭐ **9.** Access modifiers (incl. protected vs default) and non-access modifiers (static, final, abstract, synchronized, transient, volatile)
 - [x] ⭐ **10.** `==` vs `equals()`
 - [x] ⭐ **11.** Is Java pass-by-value or pass-by-reference?
-- [ ] **12.** Wrapper classes, autoboxing, and the Integer cache (why `==` fails above 127)
+- [x] **12.** Wrapper classes, autoboxing, and the Integer cache (why `==` fails above 127)
 
 ### 2. Core Language (ID: Core)
 - [ ] ⭐ **1.** Why is String immutable? How does the string pool work? String vs StringBuilder vs StringBuffer
